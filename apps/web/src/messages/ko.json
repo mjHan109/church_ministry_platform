@@ -1,0 +1,19 @@
+{
+  "app.name": "CMOS",
+  "app.tagline": "교회 사역 운영 시스템",
+  "nav.dashboard": "대시보드",
+  "nav.worship": "예배",
+  "nav.cells": "목장",
+  "nav.newcomers": "새가족",
+  "nav.admin": "관리",
+  "nav.login": "로그인",
+  "dashboard.title": "대시보드",
+  "dashboard.welcome": "오늘도 사역에 힘내세요",
+  "worship.setlists.title": "셋리스트",
+  "worship.setlists.addSong": "곡 추가",
+  "worship.setlists.rehearsal": "리허설 일정",
+  "auth.login.title": "로그인",
+  "auth.login.submit": "로그인",
+  "preview.title": "Design Preview",
+  "preview.description": "Claude Design 핸드오프 미리보기 경로입니다."
+}

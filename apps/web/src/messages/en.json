@@ -1,0 +1,19 @@
+{
+  "app.name": "CMOS",
+  "app.tagline": "Church Ministry Operating System",
+  "nav.dashboard": "Dashboard",
+  "nav.worship": "Worship",
+  "nav.cells": "Cell Groups",
+  "nav.newcomers": "Newcomers",
+  "nav.admin": "Admin",
+  "nav.login": "Login",
+  "dashboard.title": "Dashboard",
+  "dashboard.welcome": "Welcome back",
+  "worship.setlists.title": "Setlists",
+  "worship.setlists.addSong": "Add song",
+  "worship.setlists.rehearsal": "Rehearsal schedule",
+  "auth.login.title": "Login",
+  "auth.login.submit": "Sign in",
+  "preview.title": "Design Preview",
+  "preview.description": "Preview route for Claude Design handoff bundles."
+}
