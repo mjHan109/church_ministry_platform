@@ -39,7 +39,8 @@
 | 한글 | [docs/ko/](docs/ko/README.md) |
 
 ## 주요 문서
-- [개발 가이드](docs/DEVELOPMENT.md) — MVP Phase, DoD, Agent 위임 규칙
+- [개발 가이드](docs/DEVELOPMENT.md) — MVP Phase, **단계별 산출물(en/ko)**, DoD, Agent 위임 규칙
+- [개발 가이드 (한글)](docs/ko/DEVELOPMENT.md)
 - [권한 매트릭스](docs/06_PERMISSION_MATRIX.md) — 역할/화면/API
 - [DB ERD](docs/07_DATABASE_DESIGN.md)
 - [멀티테넌트 설계](docs/04_TENANT_STRUCTURE.md)

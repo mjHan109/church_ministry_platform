@@ -63,6 +63,100 @@ npm run dev:web    # :3000
 
 Deferred to V1 (do not implement in MVP PRs): finance, events, prayer, handover, AI, Stripe.
 
+## Phase deliverables (code + docs)
+
+Every phase is **not complete** until code, tests, and **English + Korean documentation** are updated in the same PR set (or split PRs within the same phase). Do not start the next phase with stale docs.
+
+### Documentation rules (all phases)
+
+| Rule | Requirement |
+|------|-------------|
+| **Bilingual** | Every doc change in `docs/` **must** have a matching update in `docs/ko/` (same path under `docs/ko/`). |
+| **No English-only PRs** | PRs that touch `docs/*.md` without `docs/ko/*.md` are incomplete. |
+| **No Korean-only PRs** | PRs that touch `docs/ko/*.md` without the English source are incomplete. |
+| **Permission matrix** | New/changed screens or API permissions → `docs/06_PERMISSION_MATRIX.md` **and** `docs/ko/06_PERMISSION_MATRIX.md`. |
+| **RBAC code** | Permission changes → `packages/shared/src/permissions.ts` first, then docs/06, then seed. |
+| **Module spec** | Implemented behavior → update `docs/features/{module}.md` **and** `docs/ko/features/{module}.md`. |
+| **Architecture** | Cross-cutting changes (auth, API patterns) → `docs/architecture/*.md` **and** `docs/ko/architecture/*.md`. |
+| **Phase note** | Add a short **Implementation status** subsection at the bottom of the module spec (both en/ko): done / deferred / known gaps. |
+
+### Deliverables by phase
+
+#### P0 — Platform core
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code** | `packages/shared`, Prisma schema v0.1–v0.5, migrations, RBAC seed |
+| **Docs (en)** | `docs/07_DATABASE_DESIGN.md` — migration version table aligned with `prisma/migrations/` |
+| **Docs (ko)** | `docs/ko/07_DATABASE_DESIGN.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_PERMISSION_MATRIX.md`, `docs/ko/06_PERMISSION_MATRIX.md` — seeded roles/permissions |
+| **Verify** | `npm run db:migrate -w api`, `npm run prisma:seed -w api` |
+
+#### P1 — Auth
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code** | JWT login/refresh/me, `JwtAuthGuard`, `TenantGuard`, `RbacGuard`, audit on login |
+| **Docs (en)** | `docs/architecture/auth.md` — actual token shape, guard order, env vars |
+| **Docs (ko)** | `docs/ko/architecture/auth.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_*` — auth API rows (login, me, refresh if added) |
+| **Verify** | Swagger `/api/docs`; guards on all non-`@Public()` routes |
+
+#### P2 — Worship
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code (API PR)** | Songs, setlists, rehearsals (or documented MVP shortcut), OpenAPI |
+| **Code (Web PR)** | Routes in `docs/features/worship.md`, RBAC nav, mobile-first UI |
+| **Docs (en)** | `docs/features/worship.md` — **Implementation status**, routes, API list |
+| **Docs (ko)** | `docs/ko/features/worship.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_*` — worship screens + API permissions |
+| **Verify** | Demo login → setlists flow; one service unit test + one happy-path check |
+
+#### P3 — Cell groups
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code (API PR)** | Cells, members, attendance per `docs/features/cell_group.md` MVP scope |
+| **Code (Web PR)** | Cell list, detail, attendance entry UI |
+| **Docs (en)** | `docs/features/cell_group.md` + **Implementation status** |
+| **Docs (ko)** | `docs/ko/features/cell_group.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_*` — cell module screens + APIs |
+| **Verify** | Tenant-scoped queries; attendance audit if spec requires |
+
+#### P4 — Newcomers
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code (API PR)** | Newcomer pipeline, assignments per MVP spec |
+| **Code (Web PR)** | Newcomer list, status, assignee UI |
+| **Docs (en)** | `docs/features/newcomer.md` + **Implementation status** |
+| **Docs (ko)** | `docs/ko/features/newcomer.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_*` — newcomer screens + APIs |
+| **Verify** | PII handling per `docs/08_AI_FEATURES.md` sanitization rules (no AI in MVP) |
+
+#### P5 — Admin (read)
+
+| Category | Deliverable |
+|----------|-------------|
+| **Code (API PR)** | Tenant/users read APIs per admin console spec §2.1–2.3 |
+| **Code (Web PR)** | Admin shell routes, user list, role read UI |
+| **Docs (en)** | `docs/10_ADMIN_CONSOLE.md` — mark §2.1–2.3 implemented vs deferred |
+| **Docs (ko)** | `docs/ko/10_ADMIN_CONSOLE.md` — mirror of en |
+| **Docs (en/ko)** | `docs/06_*` — admin screens + APIs |
+| **Verify** | Church Admin role only; audit on sensitive reads if spec requires |
+
+### Phase completion report (Claude output)
+
+At the end of each phase, report:
+
+1. **Code** — files/modules added; migrations run
+2. **Docs (en)** — list of updated `docs/` paths
+3. **Docs (ko)** — list of updated `docs/ko/` paths (must pair 1:1 with en)
+4. **DoD** — checklist from below
+5. **Gaps** — anything deferred to a follow-up PR within the phase
+6. **Next** — suggested next PR or phase
+
 ## Pull request rules
 
 1. **One module per PR** — e.g. worship API only, then worship UI only.
@@ -87,6 +181,8 @@ Every feature PR must satisfy:
 - [ ] Tests: unit tests for service logic; e2e for one happy path per module
 - [ ] OpenAPI: new endpoints visible in `/api/docs`
 - [ ] Docs: module spec updated if behavior differs from spec
+- [ ] **Docs (en/ko):** every changed `docs/` file has matching `docs/ko/` update in the same phase
+- [ ] **Implementation status:** module spec (en + ko) notes what shipped vs deferred
 
 ## Agent instructions
 
