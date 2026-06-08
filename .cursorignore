@@ -1,0 +1,18 @@
+﻿# Agent가 읽기/쓰기에서 제외할 경로 (민감·생성물)
+.env
+.env.*
+**/.env
+**/.env.*
+
+# 빌드·의존성
+node_modules/
+.next/
+dist/
+coverage/
+
+# Prisma 로컬 DB
+apps/api/prisma/*.db
+
+# OS / IDE 캐시
+.DS_Store
+Thumbs.db

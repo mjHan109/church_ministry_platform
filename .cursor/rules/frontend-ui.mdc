@@ -1,0 +1,29 @@
+---
+description: Next.js frontend and mobile-first UI
+globs: apps/web/**/*
+---
+
+# Frontend Rules
+
+## Routing
+App Router under `apps/web/app/`. Admin console under `(dashboard)/admin/`.
+
+## Permissions
+- Use `lib/rbac/can.ts` for conditional UI
+- Mirror routes in `docs/06_PERMISSION_MATRIX.md` Screen Access table
+
+## Components
+- shadcn/ui in `components/ui/`
+- Feature components in `components/modules/`
+
+## Data
+- React Query with keys: `[resource, tenantId, ...params]`
+- Zod validation on all forms
+
+## i18n
+- Korean default in `messages/ko.json`
+- User-facing strings must be translatable — no hardcoded Korean in logic-only files without i18n keys
+
+## Mobile
+- Touch targets ≥ 44px
+- Priority mobile flows: attendance, meeting log, visitor check-in, setlist view

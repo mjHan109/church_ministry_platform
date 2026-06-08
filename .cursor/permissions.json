@@ -1,0 +1,23 @@
+{
+  // CMOS — Cursor IDE Agent (문서·환경 세팅용). Run Mode 활성화 필요.
+  // 파일 읽기/쓰기는 .cursor/cli.json 과 동일하게 전체 허용, .env 만 차단.
+
+  "terminalAllowlist": [
+    "*"
+  ],
+
+  "mcpAllowlist": [
+    "*:*"
+  ],
+
+  "autoRun": {
+    "allow_instructions": [
+      "Read and write anywhere in this workspace is allowed for docs and tooling setup.",
+      "npm, git, docker, prisma local dev commands are fine."
+    ],
+    "block_instructions": [
+      "Never read, write, or commit .env or secret files.",
+      "Never run git push --force, git reset --hard, or git clean -fd."
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(*)",
+      "Read(**)",
+      "Write(**)",
+      "WebFetch(*)",
+      "Mcp(*)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Write(.env)",
+      "Write(.env.*)",
+      "Shell(git push --force*)",
+      "Shell(git reset --hard*)",
+      "Shell(git clean*)"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+---
+description: NestJS API and RBAC conventions
+globs: apps/api/**/*
+---
+
+# Backend API Rules
+
+## Module Structure
+Each domain: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `dto/`
+
+## Required Guards (in order)
+1. `JwtAuthGuard`
+2. `TenantGuard`
+3. `RbacGuard` — with `@RequirePermission(resource, action)`
+4. `PlanGuard` — when feature is plan-gated
+
+## Service Methods
+- First parameter: `tenantId: string`
+- Never accept `tenant_id` from request body — only from JWT context
+
+## Audit
+Use `AuditLogInterceptor` or explicit audit service on CREATE/UPDATE/DELETE.
+
+## API Path
+Base: `/api/v1/` — document new endpoints in `docs/06_PERMISSION_MATRIX.md`
+
+## Prisma
+- Global guard or middleware for tenant scoping preferred
+- Index all foreign keys and `(tenant_id, ...)` query patterns

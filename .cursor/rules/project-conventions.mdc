@@ -1,0 +1,50 @@
+---
+description: Church Ministry Platform core conventions
+globs: **/*
+alwaysApply: true
+---
+
+# Church Ministry Platform — Cursor Rules
+
+## Project Context
+Multi-tenant SaaS for church ministry operations. Tenant = Church.
+See `CLAUDE.md` and `docs/` for specifications.
+
+## Stack
+- Backend: NestJS, Prisma, PostgreSQL, Redis
+- Frontend: Next.js App Router, TypeScript strict, Tailwind, shadcn/ui
+- Auth: JWT + RBAC
+- Payments: Stripe
+
+## Non-Negotiables
+1. **RBAC mandatory** — every API route and sensitive UI action needs permission check
+2. **Tenant isolation** — all DB queries scoped by `tenant_id`
+3. **Audit logging** — mutations on sensitive resources
+4. **Mobile first** — UI designed for leaders in the field
+5. **TypeScript strict** — no `any`
+
+## Documentation
+- Product specs: `docs/` (English), `docs/ko/` (Korean)
+- **Development workflow**: `docs/DEVELOPMENT.md` — MVP phases, DoD, PR rules
+- Permission matrix: `docs/06_PERMISSION_MATRIX.md`
+- RBAC code source: `packages/shared/src/permissions.ts`
+
+## Cursor Agent scope (this tool)
+This Cursor project is for **documentation and environment setup only**.
+- Do **not** invoke or mirror `.claude/agents/` — those are for Claude Code development.
+- Prefer edits under `docs/`, `docs/ko/`, `.cursor/`, `.vscode/`, `.mcp.json`, `.env.example`.
+- Application code changes (`apps/`, `packages/`) should be delegated to Claude Code unless the user explicitly asks Cursor to edit them.
+
+## Code Style
+- Match existing patterns in the file being edited
+- Minimal scope — no unrelated refactors
+- Comments only for non-obvious business logic
+
+## Git commits
+- Format: `type(scope): 한글 제목` — type/scope in English, **subject and body in Korean**
+- Examples: `docs: 제품 스펙 문서 추가`, `feat(auth): JWT 로그인 API 구현`
+- English-only commit messages are not allowed
+
+## Plans
+- Individual Plan: solo leader, one module
+- Church Plan: full org, all modules, seat-based billing
