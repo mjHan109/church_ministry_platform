@@ -16,6 +16,7 @@ description: MVP 구현 Phase 실행 (docs/DEVELOPMENT.md 순서)
 4. **Tenant** — 모든 쿼리 `tenant_id` 스코프
 5. **PR 크기** — ~400 lines; 초과 시 분할 제안
 6. **완료** — DEVELOPMENT.md DoD 체크리스트 보고
+7. **커밋 메시지** — `type(scope): 한글 제목` (type/scope 영문, 제목·본문 한글 필수). `.gitmessage` 참조
 
 ## Phase 참조
 
