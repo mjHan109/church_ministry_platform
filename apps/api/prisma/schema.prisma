@@ -1,0 +1,412 @@
+// CMOS Database Schema — MVP migrations v0.1–v0.5
+// Source of truth: docs/07_DATABASE_DESIGN.md
+// Prisma conventions: https://www.prisma.io/docs/orm/reference/prisma-schema-reference
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- v0.1: Platform core ---
+
+enum TenantStatus {
+  active
+  suspended
+  archived
+}
+
+enum PlanType {
+  individual
+  church
+}
+
+enum PlanTier {
+  individual_free
+  individual_pro
+  church_standard
+  church_pro
+}
+
+enum SubscriptionStatus {
+  trial
+  active
+  past_due
+  cancelled
+}
+
+enum UserStatus {
+  active
+  invited
+  suspended
+}
+
+enum DepartmentType {
+  worship
+  cell
+  education
+  newcomer
+  executive
+  finance
+  events
+  prayer
+  media
+}
+
+model Tenant {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String       @db.VarChar(200)
+  slug      String       @unique @db.VarChar(100)
+  timezone  String       @default("Asia/Seoul") @db.VarChar(50)
+  locale    String       @default("ko-KR") @db.VarChar(10)
+  status    TenantStatus @default(active)
+  planType  PlanType     @default(church) @map("plan_type")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  subscription     Subscription?
+  users            User[]
+  departments      Department[]
+  members          Member[]
+  auditLogs        AuditLog[]
+  songs            Song[]
+  worshipSetlists  WorshipSetlist[]
+  cellGroups       CellGroup[]
+  visitors         Visitor[]
+  attendanceRecords AttendanceRecord[]
+
+  @@map("tenants")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  tenantId             String             @unique @map("tenant_id") @db.Uuid
+  planTier             PlanTier           @map("plan_tier")
+  status               SubscriptionStatus @default(trial)
+  seatCount            Int                @default(5) @map("seat_count")
+  aiCreditsRemaining   Int                @default(0) @map("ai_credits_remaining")
+  enabledModules       Json               @default("[]") @map("enabled_modules")
+  stripeCustomerId     String?            @map("stripe_customer_id")
+  stripeSubscriptionId String?            @map("stripe_subscription_id")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model User {
+  id          String     @id @default(uuid()) @db.Uuid
+  tenantId    String     @map("tenant_id") @db.Uuid
+  email       String     @db.VarChar(255)
+  passwordHash String?   @map("password_hash")
+  displayName String     @map("display_name") @db.VarChar(200)
+  status      UserStatus @default(invited)
+  lastLoginAt DateTime?  @map("last_login_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  roleAssignments RoleAssignment[]
+  auditLogs       AuditLog[]       @relation("AuditActor")
+  recordedAttendance AttendanceRecord[] @relation("AttendanceRecorder")
+  assignedVisitors Visitor[]       @relation("VisitorAssignee")
+  followUpTasks   FollowUpTask[]   @relation("TaskAssignee")
+  ledDepartments  Department[]     @relation("DepartmentLeader")
+
+  @@unique([tenantId, email])
+  @@index([tenantId, email])
+  @@map("users")
+}
+
+model Role {
+  id   String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(50)
+  name String @db.VarChar(100)
+
+  rolePermissions RolePermission[]
+  assignments     RoleAssignment[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id       String @id @default(uuid()) @db.Uuid
+  resource String @db.VarChar(100)
+  action   String @db.VarChar(50)
+  code     String @unique @db.VarChar(150)
+
+  rolePermissions RolePermission[]
+
+  @@unique([resource, action])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RoleAssignment {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  departmentId String?  @map("department_id") @db.Uuid
+  assignedAt   DateTime @default(now()) @map("assigned_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("role_assignments")
+}
+
+model Department {
+  id           String         @id @default(uuid()) @db.Uuid
+  tenantId     String         @map("tenant_id") @db.Uuid
+  type         DepartmentType
+  name         String         @db.VarChar(200)
+  leaderUserId String?        @map("leader_user_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leader            User?              @relation("DepartmentLeader", fields: [leaderUserId], references: [id], onDelete: SetNull)
+  roleAssignments   RoleAssignment[]
+  attendanceRecords AttendanceRecord[]
+  worshipSetlists   WorshipSetlist[]
+  cellGroups        CellGroup[]
+  visitors          Visitor[]
+
+  @@index([tenantId, type])
+  @@map("departments")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  actorId      String?  @map("actor_id") @db.Uuid
+  action       String   @db.VarChar(50)
+  resourceType String   @map("resource_type") @db.VarChar(100)
+  resourceId   String?  @map("resource_id") @db.Uuid
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actor  User?  @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// --- v0.2: Membership ---
+
+enum Gender {
+  male
+  female
+  unknown
+}
+
+enum AttendanceType {
+  service
+  cell
+}
+
+model Member {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String    @db.VarChar(200)
+  phoneEncrypted String? @map("phone_encrypted")
+  birthDate   DateTime? @map("birth_date") @db.Date
+  gender      Gender?
+  cellGroupId String?   @map("cell_group_id") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cellGroup         CellGroup?         @relation(fields: [cellGroupId], references: [id], onDelete: SetNull)
+  attendanceRecords AttendanceRecord[]
+  ledCellGroups     CellGroup[]        @relation("CellGroupLeader")
+
+  @@index([tenantId], map: "idx_members_tenant")
+  @@map("members")
+}
+
+model AttendanceRecord {
+  id           String         @id @default(uuid()) @db.Uuid
+  tenantId     String         @map("tenant_id") @db.Uuid
+  memberId     String         @map("member_id") @db.Uuid
+  departmentId String?        @map("department_id") @db.Uuid
+  cellMeetingId String?       @map("cell_meeting_id") @db.Uuid
+  type         AttendanceType
+  attendedOn   DateTime       @map("attended_on") @db.Date
+  recordedById String         @map("recorded_by") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  member     Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  cellMeeting CellMeeting? @relation(fields: [cellMeetingId], references: [id], onDelete: SetNull)
+  recordedBy User        @relation("AttendanceRecorder", fields: [recordedById], references: [id])
+
+  @@index([tenantId, attendedOn], map: "idx_attendance_tenant_date")
+  @@map("attendance_records")
+}
+
+// --- v0.3: Worship ---
+
+enum SetlistStatus {
+  draft
+  published
+}
+
+model Song {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  title     String   @db.VarChar(300)
+  artist    String?  @db.VarChar(200)
+  key       String?  @db.VarChar(10)
+  chords    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  setlistItems SetlistItem[]
+
+  @@index([tenantId])
+  @@map("songs")
+}
+
+model WorshipSetlist {
+  id           String        @id @default(uuid()) @db.Uuid
+  tenantId     String        @map("tenant_id") @db.Uuid
+  departmentId String        @map("department_id") @db.Uuid
+  serviceDate  DateTime      @map("service_date") @db.Date
+  status       SetlistStatus @default(draft)
+  metadata     Json          @default("{}")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  items      SetlistItem[]
+
+  @@index([tenantId, serviceDate])
+  @@map("worship_setlists")
+}
+
+model SetlistItem {
+  id         String @id @default(uuid()) @db.Uuid
+  setlistId  String @map("setlist_id") @db.Uuid
+  songId     String @map("song_id") @db.Uuid
+  orderIndex Int    @map("order_index")
+
+  setlist WorshipSetlist @relation(fields: [setlistId], references: [id], onDelete: Cascade)
+  song    Song           @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([setlistId, orderIndex])
+  @@map("setlist_items")
+}
+
+// --- v0.4: Cell groups ---
+
+model CellGroup {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  departmentId    String   @map("department_id") @db.Uuid
+  name            String   @db.VarChar(200)
+  leaderMemberId  String?  @map("leader_member_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  leader     Member?       @relation("CellGroupLeader", fields: [leaderMemberId], references: [id], onDelete: SetNull)
+  members    Member[]
+  meetings   CellMeeting[]
+
+  @@index([tenantId])
+  @@map("cell_groups")
+}
+
+model CellMeeting {
+  id          String   @id @default(uuid()) @db.Uuid
+  cellGroupId String   @map("cell_group_id") @db.Uuid
+  meetingDate DateTime @map("meeting_date") @db.Date
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  cellGroup         CellGroup          @relation(fields: [cellGroupId], references: [id], onDelete: Cascade)
+  attendanceRecords AttendanceRecord[]
+
+  @@index([cellGroupId, meetingDate])
+  @@map("cell_meetings")
+}
+
+// --- v0.5: Newcomers ---
+
+enum PipelineStage {
+  visited
+  contacted
+  connected
+  member
+  inactive
+}
+
+enum FollowUpTaskStatus {
+  pending
+  in_progress
+  done
+  cancelled
+}
+
+model Visitor {
+  id           String        @id @default(uuid()) @db.Uuid
+  tenantId     String        @map("tenant_id") @db.Uuid
+  departmentId String        @map("department_id") @db.Uuid
+  name         String        @db.VarChar(200)
+  visitedOn    DateTime      @map("visited_on") @db.Date
+  pipelineStage PipelineStage @default(visited) @map("pipeline_stage")
+  assignedToId String?       @map("assigned_to") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  tenant     Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department     @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  assignedTo User?          @relation("VisitorAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  tasks      FollowUpTask[]
+
+  @@index([tenantId, pipelineStage], map: "idx_visitors_tenant_stage")
+  @@map("visitors")
+}
+
+model FollowUpTask {
+  id         String             @id @default(uuid()) @db.Uuid
+  visitorId  String             @map("visitor_id") @db.Uuid
+  assigneeId String             @map("assignee_id") @db.Uuid
+  title      String             @db.VarChar(300)
+  status     FollowUpTaskStatus @default(pending)
+  dueDate    DateTime?          @map("due_date") @db.Date
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+
+  visitor  Visitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  assignee User    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([visitorId])
+  @@map("follow_up_tasks")
+}
