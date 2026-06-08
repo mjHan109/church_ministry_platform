@@ -8,6 +8,10 @@ coverage/
 
 # Prisma
 apps/api/prisma/*.db
+apps/api/prisma/seed.js
+
+# Monorepo: 루트 package-lock.json만 사용
+apps/*/package-lock.json
 
 # IDE
 .idea/
