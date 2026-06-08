@@ -1,0 +1,36 @@
+# CMOS local infrastructure
+# Official images: https://hub.docker.com/_/postgres , https://hub.docker.com/_/redis
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: cmos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cmos
+      POSTGRES_PASSWORD: cmos
+      POSTGRES_DB: cmos
+    ports:
+      - "5432:5432"
+    volumes:
+      - cmos_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cmos -d cmos"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cmos-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  cmos_pg_data:

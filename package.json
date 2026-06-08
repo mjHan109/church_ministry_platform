@@ -1,0 +1,22 @@
+{
+  "name": "church-ministry-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w web",
+    "dev:api": "npm run start:dev -w api",
+    "build:web": "npm run build -w web",
+    "build:api": "npm run build -w api",
+    "lint": "npm run lint -w web && npm run lint -w api",
+    "test:api": "npm run test -w api",
+    "db:generate": "npm run prisma:generate -w api",
+    "db:migrate": "npm run prisma:migrate -w api",
+    "db:studio": "npm run prisma:studio -w api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

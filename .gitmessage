@@ -1,0 +1,12 @@
+# Conventional Commits — CMOS (한글 필수)
+#
+# 형식: type(scope): 한글 제목
+#
+# type (영문): feat | fix | docs | chore | refactor | test
+# scope (영문): auth | worship | web | api | shared | platform 등
+# 제목·본문: 반드시 한글 (영문 커밋 메시지 금지)
+#
+# 예시:
+#   docs: 제품 스펙, 아키텍처, 한글 문서 추가
+#   feat(auth): JWT 로그인 및 RBAC 가드 추가
+#   chore: Docker Compose 및 CI 워크플로 구성
